@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+from collections import defaultdict
 from collections.abc import Generator, Iterable
 from pathlib import Path
 from typing import Any, Literal, cast, overload, override
@@ -317,14 +318,19 @@ def initialise(port: int):
 
     def art_paths(suffixes: set[str]):
         art_dir = pf2e_compendium.data_dir/'art'
-        for art in art_dir.glob(f'**/*.*', recurse_symlinks=True):
-            if art.suffix not in suffixes:
+        # (collection, base name) -> art
+        art = defaultdict(list)
+        for path in art_dir.glob(f'**/*.*', recurse_symlinks=True):
+            if path.suffix not in suffixes:
                 continue
-            art = art.relative_to(art_dir)
+            path = path.relative_to(art_dir)
+            collection = path.parts[0]
+            art[collection, path.stem].append(path.as_posix())
+        for (collection, base_name), paths in art.items():
             yield pymongo.UpdateMany(
-                {'base_name': art.stem},
-                {'$set': {'art': art.as_posix()}},
-                namespace=f'pf2e.{art.parts[0]}')
+                {'base_name': base_name},
+                {'$set': {'art': paths}},
+                namespace=f'pf2e.{collection}')
 
     bulk_write(art_paths({'.png', '.webp'}), 'art paths')
 

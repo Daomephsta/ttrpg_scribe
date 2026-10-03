@@ -73,6 +73,15 @@
 .stat-block #art {
     float: right;
     width: 300px;
+    display: flex;
+    overflow-x: scroll;
+    scroll-snap-type: x mandatory;
+}
+.stat-block #art img {
+    width: 300px;
+    height: min-content;
+    margin-top: auto;
+    scroll-snap-align: center;
 }
 .stat-block .view-spell {
     display: inline-block;
