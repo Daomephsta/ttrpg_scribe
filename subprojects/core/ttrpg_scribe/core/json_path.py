@@ -46,7 +46,7 @@ class JsonPath:
                         return _or
                     json = json[part]
                 case _:
-                    raise TypeError(f'Expected {str(self)} to be a dict or list')
+                    raise TypeError(f'Expected {str(self)} to be a dict or list {part=} {json=}')
         return json
 
     def map[T](self, json_obj: dict[str, Any], f: Callable[[Any], T], _or: T = None):
