@@ -1,12 +1,12 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Self, TypedDict, Unpack, override
+from typing import Any, Self, TypedDict, Unpack
 
 from ttrpg_scribe.pf2e_compendium.actions import Action
-from ttrpg_scribe.pf2e_compendium.actor import ActionsContainer, statistics
+from ttrpg_scribe.pf2e_compendium.actor import ActionsContainer
+from ttrpg_scribe.pf2e_compendium.actor.builder import ActorBuilder, Statistic
 from ttrpg_scribe.pf2e_compendium.actor.statistics import (MODERATE,
-                                                           StatisticBracket,
-                                                           Table)
+                                                           StatisticBracket)
 from ttrpg_scribe.pf2e_compendium.creature import (IWR, Abilities, PF2Creature,
                                                    Saves, Sense, Skill,
                                                    Spellcasting, ValuedIWR)
@@ -15,64 +15,24 @@ from ttrpg_scribe.pf2e_compendium.creature.statistics import (
     SAVING_THROWS, WEAKNESSES)
 
 
-@dataclass
-class _Statistic[E]:
-    table: Table[E]
-    level: int
-    bracket: StatisticBracket | None = None
-    value_override: E | None = None
-
-    def __init__(self, table: Table[E], level: int, value: StatisticBracket | E):
-        self.table = table
-        self.level = level
-        match value:
-            case StatisticBracket():
-                self.bracket = value
-                self.value_override = None
-            case _:
-                self.bracket = None
-                self.value_override = value
-
-    def resolve(self) -> E:
-        if self.value_override is not None:
-            return self.value_override
-        if self.bracket is not None:
-            return self.table[self.level, self.bracket]
-        raise RuntimeError('Illegal state: bracket and override are both None')
-
-    def update(self, value: StatisticBracket | E):
-        match value:
-            case StatisticBracket():
-                self.bracket = value
-            case int():
-                self.value_override = value
-
-    @override
-    def __repr__(self) -> str:
-        return f'_Statistic(table=<Table {self.table.name}>, level={self.level}' +\
-               f', value={self.bracket or self.value_override!r})'
-
-
 @dataclass(eq=False, match_args=False)
-class CreatureBuilder:
-    name: str
-    level: int
+class CreatureBuilder(ActorBuilder):
     size: str
     rarity: str
     traits: list[str]
-    perception: _Statistic[int]
+    perception: Statistic[int]
     initiative_source: str
     languages: list[str]
     senses: list[Sense]
     skills: dict[str, Skill]
     inventory: dict[str, int]
-    abilities: Abilities[_Statistic[int]]
-    ac: _Statistic[int]
-    saves: Saves[_Statistic[int]]
-    max_hp: _Statistic[int]
+    abilities: Abilities[Statistic[int]]
+    ac: Statistic[int]
+    saves: Saves[Statistic[int]]
+    max_hp: Statistic[int]
     immunities: list[str]
-    resistances: dict[str, _Statistic[int]]
-    weaknesses: dict[str, _Statistic[int]]
+    resistances: dict[str, Statistic[int]]
+    weaknesses: dict[str, Statistic[int]]
     speeds: dict[str, int]
     actions: ActionsContainer
     spellcasting: list[Spellcasting]
@@ -85,27 +45,27 @@ class CreatureBuilder:
         self.rarity = 'common'
         self.size = 'medium'
         self.traits = []
-        self.perception = _Statistic(PERCEPTION, level, MODERATE)
+        self.perception = Statistic(PERCEPTION, level, MODERATE)
         self.initiative_source = 'perception'
         self.languages = []
         self.senses = []
         self.skills = {}
         self.inventory = {}
         self.abilities = {
-            'str': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
-            'dex': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
-            'con': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
-            'int': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
-            'wis': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
-            'cha': _Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE)
+            'str': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
+            'dex': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
+            'con': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
+            'int': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
+            'wis': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE),
+            'cha': Statistic(ATTRIBUTE_MODIFIERS, level, MODERATE)
         }
-        self.ac = _Statistic(ARMOUR_CLASS, level, MODERATE)
+        self.ac = Statistic(ARMOUR_CLASS, level, MODERATE)
         self.saves = {
-            'fortitude': _Statistic(SAVING_THROWS, level, MODERATE),
-            'reflex': _Statistic(SAVING_THROWS, level, MODERATE),
-            'will': _Statistic(SAVING_THROWS, level, MODERATE)
+            'fortitude': Statistic(SAVING_THROWS, level, MODERATE),
+            'reflex': Statistic(SAVING_THROWS, level, MODERATE),
+            'will': Statistic(SAVING_THROWS, level, MODERATE)
         }
-        self.max_hp = _Statistic(HIT_POINTS, level, MODERATE)
+        self.max_hp = Statistic(HIT_POINTS, level, MODERATE)
         self.immunities = []
         self.resistances = {}
         self.weaknesses = {}
@@ -113,21 +73,6 @@ class CreatureBuilder:
         self.actions = ActionsContainer()
         self.spellcasting = []
         self.apply(init_template)
-
-    def terrible[E](self, table: Table[E]) -> E:
-        return table[self.level, statistics.TERRIBLE]
-
-    def low[E](self, table: Table[E]) -> E:
-        return table[self.level, statistics.LOW]
-
-    def moderate[E](self, table: Table[E]) -> E:
-        return table[self.level, statistics.MODERATE]
-
-    def high[E](self, table: Table[E]) -> E:
-        return table[self.level, statistics.HIGH]
-
-    def extreme[E](self, table: Table[E]) -> E:
-        return table[self.level, statistics.EXTREME]
 
     def apply(self, *templates: Template):
         for template in templates:
@@ -150,17 +95,7 @@ class CreatureBuilder:
             self.skills[skill.name] = skill
         for action in kwargs.pop('actions', []):
             self.actions.add(action)
-        for field, value in kwargs.items():
-            current = getattr(self, field)
-            match current, value:
-                case list(), list():
-                    current.extend(value)
-                case dict(), dict():
-                    current.update(value)
-                case _:
-                    raise TypeError(f"Can't update {field} by appending {type(value).__name__} to "
-                                    f"{type(current).__name__}")
-        return self
+        return self._update_append(kwargs)
 
     class _UpdateArgs(TypedDict, total=False):
         name: str
@@ -186,34 +121,15 @@ class CreatureBuilder:
         spellcasting: list[Spellcasting]
 
     def update(self, **kwargs: Unpack['CreatureBuilder._UpdateArgs']):
-        def update_dict[K, V](statistics: dict[K, '_Statistic[V]'],
-                              values: dict[K, StatisticBracket | V], factory=None):
-            for key, value in values.items():
-                if key in statistics:
-                    statistics[key].update(value)
-                elif factory is not None:
-                    statistics[key] = factory(value)
-
-        def _statistic_factory[E](table: Table[E]):
-            return lambda v: _Statistic(table, self.level, v)
-
         for skill in kwargs.pop('skills', []):
             self.skills[skill.name] = skill
-        update_dict(self.abilities, kwargs.pop('abilities', {}))
-        update_dict(self.saves, kwargs.pop('saves', {}))
-        update_dict(self.resistances, kwargs.pop('resistances', {}),
-                    _statistic_factory(RESISTANCES))
-        update_dict(self.weaknesses, kwargs.pop('weaknesses', {}),
-                    _statistic_factory(WEAKNESSES))
+        self._update_dict(self.abilities, kwargs.pop('abilities', {}))
+        self._update_dict(self.saves, kwargs.pop('saves', {}))
+        self._update_dict(self.resistances, kwargs.pop('resistances', {}), RESISTANCES)
+        self._update_dict(self.weaknesses, kwargs.pop('weaknesses', {}), WEAKNESSES)
         if 'actions' in kwargs:
             self.actions = ActionsContainer(kwargs.pop('actions'))
-        for field, value in kwargs.items():
-            current = getattr(self, field)
-            if isinstance(current, _Statistic):
-                current.update(value)
-            else:
-                setattr(self, field, value)
-        return self
+        return self._update(kwargs)
 
     def build(self) -> PF2Creature:
         return PF2Creature(
