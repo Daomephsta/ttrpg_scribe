@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from typing import Any, Self, TypedDict, Unpack
 
 from ttrpg_scribe.pf2e_compendium.actions import Action
-from ttrpg_scribe.pf2e_compendium.actor import ActionsContainer, Saves
+from ttrpg_scribe.pf2e_compendium.actor import (ActionsContainer,
+                                                DetailedValue, Saves)
 from ttrpg_scribe.pf2e_compendium.actor.builder import ActorBuilder, Statistic
 from ttrpg_scribe.pf2e_compendium.actor.statistics import (MODERATE,
                                                            StatisticBracket)
@@ -20,7 +21,7 @@ from ttrpg_scribe.pf2e_compendium.hazard.statistics import (ARMOUR_CLASS,
 class HazardBuilder(ActorBuilder):
     rarity: str
     traits: list[str]
-    complex: bool
+    is_complex: bool
     stealth: Statistic[int]
     disable: str
     saves: Saves[Statistic[int]]
@@ -34,13 +35,21 @@ class HazardBuilder(ActorBuilder):
 
     type Template = Callable[[Self], Any]
 
-    def __init__(self, name: str, level: int, init_template: Template, complex: bool = False):
+    @classmethod
+    def complex(cls, name: str, level: int, init_template: Template):
+        return cls(name, level, True, init_template)
+
+    @classmethod
+    def simple(cls, name: str, level: int, init_template: Template):
+        return cls(name, level, False, init_template)
+
+    def __init__(self, name: str, level: int, is_complex: bool, init_template: Template):
         self.name = name
         self.level = level
         self.rarity = 'common'
         self.traits = []
-        self.complex = complex
-        self.stealth= Statistic(STEALTH_MODIFIER if complex else STEALTH_DC, level, MODERATE)
+        self.is_complex = is_complex
+        self.stealth = Statistic(STEALTH_MODIFIER if is_complex else STEALTH_DC, level, MODERATE)
         self.disable = ''
         self.saves = {
             'fortitude': Statistic(SAVING_THROWS, level, MODERATE),
@@ -92,15 +101,14 @@ class HazardBuilder(ActorBuilder):
             self.actions = ActionsContainer(kwargs.pop('actions'))
         return self._update(kwargs)
 
-
     def build(self) -> PF2Hazard:
         return PF2Hazard(
             name=self.name,
             level=self.level,
             rarity=self.rarity,
             traits=self.traits,
-            complex=self.complex,
-            stealth=self.stealth.resolve(),
+            complex=self.is_complex,
+            stealth=DetailedValue(self.stealth.resolve(), ''),
             disable=self.disable,
             saves={k: v.resolve() for k, v in self.saves.items()},
             ac=self.ac.resolve(),

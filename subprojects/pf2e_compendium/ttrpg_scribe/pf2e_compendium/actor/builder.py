@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, override
+from typing import Any, Mapping, override
 
 from ttrpg_scribe.pf2e_compendium.actor import statistics
 from ttrpg_scribe.pf2e_compendium.actor.statistics import (StatisticBracket,
@@ -62,7 +62,7 @@ class ActorBuilder:
     def extreme[E](self, table: Table[E]) -> E:
         return table[self.level, statistics.EXTREME]
 
-    def _update_append(self, kwargs: dict[str, Any]):
+    def _update_append(self, kwargs: Mapping[str, Any]):
         for field, value in kwargs.items():
             current = getattr(self, field)
             match current, value:
@@ -75,7 +75,7 @@ class ActorBuilder:
                                     f"{type(current).__name__}")
         return self
 
-    def _update(self, updates: dict[str, Any]):
+    def _update(self, updates: Mapping[str, Any]):
         for field, value in updates.items():
             current = getattr(self, field)
             if isinstance(current, Statistic):
