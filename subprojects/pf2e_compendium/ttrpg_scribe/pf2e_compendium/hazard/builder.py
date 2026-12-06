@@ -13,7 +13,6 @@ from ttrpg_scribe.pf2e_compendium.hazard.statistics import (ARMOUR_CLASS,
                                                             HARDNESS,
                                                             HIT_POINTS,
                                                             SAVING_THROWS,
-                                                            STEALTH_DC,
                                                             STEALTH_MODIFIER)
 
 
@@ -49,7 +48,7 @@ class HazardBuilder(ActorBuilder):
         self.rarity = 'common'
         self.traits = []
         self.is_complex = is_complex
-        self.stealth = Statistic(STEALTH_MODIFIER if is_complex else STEALTH_DC, level, MODERATE)
+        self.stealth = Statistic(STEALTH_MODIFIER, level, MODERATE) # DC conversion for simple hazards is handled in the Jinja template
         self.disable = ''
         self.saves = {
             'fortitude': Statistic(SAVING_THROWS, level, MODERATE),
