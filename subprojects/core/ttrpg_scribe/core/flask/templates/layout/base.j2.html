@@ -7,7 +7,7 @@
             {% block title %}
             <script>
             document.addEventListener('DOMContentLoaded', () => {
-                $('<title>').text($('h1').text())
+                $('<title>').text($('h1').first().text())
                     .appendTo($('head'))
             })
             </script>
