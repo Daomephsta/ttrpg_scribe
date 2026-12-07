@@ -100,17 +100,16 @@ class Strike(Action):
     def __init__(self, name: str, weapon_type: WeaponType, bonus: int,
                  damage: list[tuple[SimpleDice | int, str]], desc: str = '', cost: Action.Cost = 1,
                  traits: list[str] = [], trigger='', category: 'Action.Category' = 'offensive',
-                 effects: list[str] = []):
+                 effects: list[str] = [], multiple_attack_penalties: tuple[int, int] | None = None):
         super().__init__(name, desc, cost, traits, trigger, category)
         self.weapon_type: 'Strike.WeaponType' = weapon_type
         self.bonus = bonus
         self.damage = list(damage)
         self.effects = list(effects)
-
-    def attack_maluses(self):
-        if 'agile' in self.traits:
-            return [4, 8]
-        return [5, 10]
+        if multiple_attack_penalties is None:
+            self.multiple_attack_penalties = (4, 8) if 'agile' in traits else (5, 10)
+        else:
+            self.multiple_attack_penalties = multiple_attack_penalties
 
     @override
     @classmethod

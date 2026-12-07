@@ -96,7 +96,7 @@ DC {{ _detailed_value(data.details, '%d' | format((10 + data.value) if from_modi
 {{ action.name }}
 {{ action.cost | action }}
 {{ statistic('%+d' % action.bonus, bonus_table, (action.name, action.weapon_type) | slug) }}
-{% for malus in action.attack_maluses() %}
+{% for malus in action.multiple_attack_penalties %}
     {% if action.traits.get('reload', '-1') | int > 0 %}
     / reload {{ action.traits['reload'] | action }} /
     {% else %}
